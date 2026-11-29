@@ -39,7 +39,7 @@
 ## 已知鐵律（踩過的坑）
 
 - commission 是**比例費率**（0.001 = 0.1%），不是絕對值。`notional * commission`。
-- perp 爆倉走 generic `self.funding.accrued()`，不要用 `_last_funding`（死碼，已移除）。
+- perp 爆倉的 funding 一律走 `self.funding.accrued()`。
 - `_calculate_metrics` 的 PF 計算分母為 0 時用 999.0 sentinel（PF infinity 慣例）。
 - 前端 Vercel 部署另有 skill reference，勿混淆 Railway 後端與 Vercel 前端。
 
