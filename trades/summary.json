@@ -1,8 +1,8 @@
 {
  "generated_from":"by-month aggregation",
- "generated_at":"2026-12-07T22:37:47.763520Z",
- "total_records":2701,
- "open_positions":1,
+ "generated_at":"2026-12-07T23:38:54.485775Z",
+ "total_records":2702,
+ "open_positions":0,
  "months":[
   "2026-12",
   "2026-11",
@@ -32,16 +32,16 @@
   "2024-06"
  ],
  "totals":{
-  "pnl":-1820.9086,
-  "position_value":4330958.98,
-  "wins":1151,
+  "pnl":-1819.3228,
+  "position_value":4339958.66,
+  "wins":1152,
   "losses":1546,
   "scratch":4,
-  "win_rate":42.68,
-  "avg_pnl":-0.6752,
+  "win_rate":42.7,
+  "avg_pnl":-0.6743,
   "long_pnl":-481.747,
-  "short_pnl":-1339.1616,
-  "gains_amt":13406.0351,
+  "short_pnl":-1337.5758,
+  "gains_amt":13407.6209,
   "losses_amt":-15226.9437,
   "max_win_streak":15,
   "max_loss_streak":17,
@@ -49,10 +49,10 @@
  },
  "metrics":{
   "sharpe":-0.309,
-  "sortino":-0.371,
-  "profit_factor":0.88
+  "sortino":-0.37,
+  "profit_factor":0.881
  },
- "trade_count":2697,
+ "trade_count":2698,
  "monthly_agg":{
   "2024-06":{
    "records":91,
@@ -205,9 +205,9 @@
    "losses":20
   },
   "2026-12":{
-   "records":13,
-   "pnl":-164.4012,
-   "wins":3,
+   "records":14,
+   "pnl":-162.8154,
+   "wins":4,
    "losses":10
   }
  },
@@ -624,7 +624,7 @@
   },
   {
    "key":"2026-12-07",
-   "pnl":28.6971,
+   "pnl":30.2829,
    "dow":0
   },
   {
