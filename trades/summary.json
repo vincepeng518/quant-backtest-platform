@@ -1,6 +1,6 @@
 {
  "generated_from":"by-month aggregation",
- "generated_at":"2026-12-07T15:26:25.181926Z",
+ "generated_at":"2026-12-07T16:28:52.718856Z",
  "total_records":2701,
  "open_positions":1,
  "months":[
@@ -212,11 +212,6 @@
   }
  },
  "heatmap_12w":[
-  {
-   "key":"2026-09-15",
-   "pnl":0.0,
-   "dow":1
-  },
   {
    "key":"2026-09-16",
    "pnl":0.0,
@@ -631,6 +626,11 @@
    "key":"2026-12-07",
    "pnl":28.6971,
    "dow":0
+  },
+  {
+   "key":"2026-12-08",
+   "pnl":0.0,
+   "dow":1
   }
  ]
 }
