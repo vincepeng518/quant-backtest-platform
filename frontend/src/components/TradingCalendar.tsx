@@ -23,11 +23,10 @@ interface TradingCalendarProps {
 }
 
 /**
- * BY_MONTH_BASE — 按月拆分的交易 JSON 檔(儲存於 GitHub)。
+ * BY_MONTH_BASE — 按月拆分的交易 JSON 檔(私人 repo，經本站 /trades-data 轉接)。
  * 切換月份時動態載入對應月份檔,並在前端快取已載入月份。
  */
-const GITHUB_RAW_BASE = 'https://raw.githubusercontent.com/vincepeng518/quant-backtest-platform/master';
-const byMonthUrl = (ym: string) => `${GITHUB_RAW_BASE}/trades/by-month/${ym}.json`;
+const byMonthUrl = (ym: string) => `/trades-data/by-month/${ym}.json`;
 
 // 模組級快取:跨組件/跨切換累積已載入月份,避免重複 fetch
 // 空陣列也快取(代表該月無資料,避免每次切回都重打 404)

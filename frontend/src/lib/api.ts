@@ -21,10 +21,11 @@ const BASE_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
 const ADMIN_TOKEN = process.env.NEXT_PUBLIC_ADMIN_TOKEN || '';
 
 // ══ GitHub 交易資料(按月解耦,不走 /api/trades 全量)══════
-const GITHUB_RAW = 'https://raw.githubusercontent.com/vincepeng518/quant-backtest-platform/master';
-export const tradesSummaryUrl = `${GITHUB_RAW}/trades/summary.json`;
-export const tradesMonthUrl = (ym: string) => `${GITHUB_RAW}/trades/by-month/${ym}.json`;
-export const tradesLatestUrl = `${GITHUB_RAW}/trades/latest_trades.json`;
+// 交易紀錄已搬到私人 repo，改由本站伺服器端路由 /trades-data/* 轉接（金鑰不進瀏覽器）。
+const TRADES_DATA = '/trades-data';
+export const tradesSummaryUrl = `${TRADES_DATA}/summary.json`;
+export const tradesMonthUrl = (ym: string) => `${TRADES_DATA}/by-month/${ym}.json`;
+export const tradesLatestUrl = `${TRADES_DATA}/latest_trades.json`;
 
 const _ghCache = new Map<string, any>();
 async function ghFetch(url: string): Promise<any> {

@@ -18,7 +18,7 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
 
 import orjson
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from fastapi.responses import Response
 
 logger = logging.getLogger(__name__)
@@ -46,7 +46,8 @@ def norm_sym(sym):
 
 router = APIRouter(prefix="/api/trades", tags=["trades"])
 
-REPO = "vincepeng518/quant-backtest-platform"
+# 交易紀錄已搬到私人 repo（公開 repo 不再放 trades/）。快照一律走帶 token 的 API。
+REPO = os.environ.get("TRADES_REPO", "vincepeng518/quant-trades-private")
 RAW_BASE = f"https://raw.githubusercontent.com/{REPO}/master"
 TRADES_API = f"https://api.github.com/repos/{REPO}/contents/trades"
 ARB_TRADES_API = f"https://api.github.com/repos/{REPO}/contents/arb-trades"
@@ -178,11 +179,35 @@ def _list_files(api_base: str) -> list[str]:
         return []
 
 
+def _local_snapshot_names() -> list[str]:
+    """本機私人 repo clone 內的快照檔名（舊→新）。排除已知污染檔 trades_20261231_*。"""
+    try:
+        names = [n for n in os.listdir(TRADES_DIR) if _re.match(r"^trades_\d{8}_\d{6}\.json$", n)]
+    except OSError:
+        return []
+    return sorted(n for n in names if not n.startswith("trades_20261231"))
+
+
+def _local_json(rel: str):
+    """讀本機私人 repo clone 的 JSON；檔名只接受 TRADES_DIR 內的單層/by-month 相對路徑。"""
+    if ".." in rel or rel.startswith("/"):
+        return None
+    try:
+        with open(os.path.join(TRADES_DIR, rel), "rb") as f:
+            return json.loads(f.read().decode("utf-8"))
+    except Exception:
+        return None
+
+
 def _read_raw(filename: str) -> dict | None:
-    """Read a single snapshot file via raw.githubusercontent.com (fast, no auth)."""
+    """Read a single snapshot file via raw.githubusercontent.com (私人 repo 必須帶 token)."""
+    local = _local_json(filename) if _re.match(r"^[\w.\-]+\.json$", filename) else None
+    if local is not None:
+        return local
     url = f"{RAW_BASE}/trades/{filename}"
     try:
-        with urllib.request.urlopen(url, timeout=15) as r:
+        req = urllib.request.Request(url, headers={"Authorization": f"Bearer {_token}"} if _token else {})
+        with urllib.request.urlopen(req, timeout=15) as r:
             return json.loads(r.read().decode("utf-8"))
     except Exception as e:
         logger.warning("raw read %s -> %s", filename, e)
@@ -195,6 +220,11 @@ def _latest_snapshot_name() -> str | None:
     優先: GitHub commits API (path=trades/) 按時間排序, 無 1000 檔截斷問題。
     Fallback: contents API 字母序最後一個 (有截斷風險)。
     """
+    # 0) 本機私人 repo clone（後端和資料同機，不需 GitHub token）
+    _names = _local_snapshot_names()
+    if _names:
+        return _names[-1]
+
     # 1) commits API — 按 commit 時間排序, 拿最近一次動到 trades/ 的 commit
     try:
         req = urllib.request.Request(
@@ -386,15 +416,17 @@ def _fetch_predict_positions() -> list:
         return _predict_cache["data"]
 
     try:
-        # Read from GitHub
-        data = _gh_get(f"https://api.github.com/repos/{REPO}/contents", "trades/predict_history.json")
-        if not data or "content" not in data:
-            logger.warning("predict_history.json not found on GitHub")
-            return _predict_cache.get("data", [])
-        
-        import base64
-        content = base64.b64decode(data["content"]).decode("utf-8")
-        snapshot = json.loads(content)
+        # 優先讀本機私人 repo clone；沒有再走帶 token 的 GitHub API
+        snapshot = _local_json("predict_history.json")
+        if snapshot is None:
+            data = _gh_get(f"https://api.github.com/repos/{REPO}/contents", "trades/predict_history.json")
+            if not data or "content" not in data:
+                logger.warning("predict_history.json not found (local or GitHub)")
+                return _predict_cache.get("data", [])
+
+            import base64
+            content = base64.b64decode(data["content"]).decode("utf-8")
+            snapshot = json.loads(content)
         records = snapshot.get("records", [])
         
         # Enrich with market details (outcome status)
@@ -444,6 +476,53 @@ def _fetch_predict_positions() -> list:
 
 
 # ── Routes ──
+
+# ── 靜態檔端點（取代前端直連 raw.githubusercontent）──
+# 資料來源是私人 repo 在本機的 clone；只允許三種固定檔名，路徑不接受任意輸入。
+TRADES_DIR = os.environ.get("TRADES_DIR", "/root/quant-trades-private/trades")
+_STATIC_KEY = os.environ.get("TRADES_STATIC_KEY") or ""
+_MONTH_RE = _re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+
+
+def _static_auth_ok(request: Request) -> bool:
+    import hmac
+    key = request.headers.get("x-monitor-key", "")
+    if _STATIC_KEY and key and hmac.compare_digest(key.encode(), _STATIC_KEY.encode()):
+        return True
+    # 保留 owner bearer 也能讀
+    bearer = os.getenv("API_BEARER_TOKEN") or ""
+    auth = request.headers.get("authorization") or ""
+    return bool(bearer) and auth.startswith("Bearer ") and hmac.compare_digest(auth.split(" ", 1)[1].strip().encode(), bearer.encode())
+
+
+def _static_response(request: Request, rel: str) -> Response:
+    if not _static_auth_ok(request):
+        return Response(content=b'{"detail":"Authentication required"}', status_code=401, media_type="application/json")
+    path = os.path.join(TRADES_DIR, rel)
+    try:
+        with open(path, "rb") as f:
+            body = f.read()
+    except FileNotFoundError:
+        return Response(content=b'{"detail":"not found"}', status_code=404, media_type="application/json")
+    return Response(content=body, media_type="application/json", headers={"Cache-Control": "private, max-age=300"})
+
+
+@router.get("/static/summary")
+def static_summary(request: Request):
+    return _static_response(request, "summary.json")
+
+
+@router.get("/static/latest")
+def static_latest(request: Request):
+    return _static_response(request, "latest_trades.json")
+
+
+@router.get("/static/by-month/{ym}")
+def static_by_month(ym: str, request: Request):
+    if not _MONTH_RE.match(ym):
+        return Response(content=b'{"detail":"bad month"}', status_code=400, media_type="application/json")
+    return _static_response(request, os.path.join("by-month", f"{ym}.json"))
+
 
 @router.get("/arb")
 async def get_arb_trades():

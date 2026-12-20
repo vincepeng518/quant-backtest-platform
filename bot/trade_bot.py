@@ -33,6 +33,8 @@ except Exception as e:
     ccxt = None
 
 TRADES_PREFIX = "trades"
+# 交易快照推到私人 repo（公開的 quant-backtest-platform 不再放 trades/）
+TRADES_REPO = os.environ.get("TRADES_REPO", "vincepeng518/quant-trades-private")
 
 KNOWN_SYMBOLS = [
     "BTC/USDT:USDT", "ETH/USDT:USDT", "SOL/USDT:USDT", "XMR/USDT:USDT",
@@ -427,7 +429,7 @@ def _gh_put(path: str, content: str, message: str) -> tuple[bool, str]:
     if not token:
         return False, "GITHUB_TOKEN missing"
     h = {"Accept": "application/vnd.github+json", "Authorization": f"Bearer {token}"}
-    api = f"https://api.github.com/repos/{REPO}/contents/{path}"
+    api = f"https://api.github.com/repos/{TRADES_REPO}/contents/{path}"
     existing = None
     try:
         with urllib.request.urlopen(urllib.request.Request(api, headers=h), timeout=20) as r:

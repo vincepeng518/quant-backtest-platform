@@ -14,7 +14,7 @@ import glob
 import math
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TRADES_DIR = os.path.join(REPO_ROOT, "trades")
+TRADES_DIR = os.environ.get("TRADES_DIR", "/root/quant-trades-private/trades")
 BY_MONTH_DIR = os.path.join(TRADES_DIR, "by-month")
 OUT_PATH = os.path.join(TRADES_DIR, "summary.json")
 

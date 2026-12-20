@@ -18,8 +18,8 @@ import datetime
 import glob
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT_DIR = os.path.join(REPO_ROOT, "trades", "by-month")
-TRADES_DIR = os.path.join(REPO_ROOT, "trades")
+TRADES_DIR = os.environ.get("TRADES_DIR", "/root/quant-trades-private/trades")  # 私人 repo 的 clone（trades/ 已不在公開 repo）
+OUT_DIR = os.path.join(TRADES_DIR, "by-month")
 
 # 全量舊快照(歷史全量,補充早期交易)
 FULL_SNAPSHOTS = [

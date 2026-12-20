@@ -11,8 +11,9 @@ import datetime
 import sys
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-BY_MONTH_DIR = os.path.join(REPO_ROOT, "trades", "by-month")
-OUT_PATH = os.path.join(REPO_ROOT, "trades", "latest_trades.json")
+TRADES_DIR = os.environ.get("TRADES_DIR", "/root/quant-trades-private/trades")
+BY_MONTH_DIR = os.path.join(TRADES_DIR, "by-month")
+OUT_PATH = os.path.join(TRADES_DIR, "latest_trades.json")
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 50
 
 

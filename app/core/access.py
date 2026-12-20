@@ -46,6 +46,9 @@ ANON_COMPUTE_EXACT = {
 MACHINE_PREFIXES = (
     "/api/monitoring/push",
     "/api/monitoring/heartbeat",
+    # 交易靜態檔（私人 repo 的本機副本）：前端伺服器端用專用金鑰 x-monitor-key 讀，
+    # 端點自己做常數時間比對（TRADES_STATIC_KEY，未配置一律拒絕）。
+    "/api/trades/static",
 )
 
 # 一律需 bearer 認證
